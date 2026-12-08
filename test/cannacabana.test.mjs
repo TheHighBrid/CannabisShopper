@@ -92,6 +92,7 @@ function mockRefresh(savedInventory = []) {
   const cancellations = [];
   const timers = new Map();
   const status = { textContent: '', classList: { toggle() {} } };
+  const results = { innerHTML: '' };
   const storage = new Map([['canshop.cannacabana.v1', JSON.stringify(savedInventory)]]);
   const browser = {
     Android: {
@@ -107,10 +108,10 @@ function mockRefresh(savedInventory = []) {
   };
   new Function('window', 'document', 'localStorage', code)(
     browser,
-    { querySelector: selector => selector === '#cannaStatus' ? status : null },
+    { querySelector: selector => ({ '#cannaStatus': status, '#cannaResults': results })[selector] || null },
     { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) }
   );
-  return { canna: browser.CanShopCanna, requests, cancellations, timers, status, storage };
+  return { canna: browser.CanShopCanna, requests, cancellations, timers, status, storage, results };
 }
 
 test('refresh allows both native attempts time to finish and saves the received inventory', async () => {
@@ -125,6 +126,49 @@ test('refresh allows both native attempts time to finish and saves the received 
   assert.equal(timers.size, 0);
   assert.equal(JSON.parse(storage.get('canshop.cannacabana.v1')).length, 1);
   assert.match(status.textContent, /^Fetched 1 /);
+});
+
+test('Canna Cabana ranks fresh and saved offers by listed THC and both costs across price tiers', async () => {
+  const data = [
+    ['FIGR Offer', 31, 28, 101.13, true],
+    ['Pink Goo', 32.86, 14, 100.12, false],
+    ['Ultra Sour', 34.50, 28, 87.28, false],
+    ['OG Kush', 33.88, 14, 53.60, true],
+    ['Purple Cherry Punch', 32.90, 28, 92.14, false],
+    ['The Daily', 33.70, 28, 111.14, true],
+    ['Chemzilla 14', 32.37, 14, 55.00, false],
+    ['Chemzilla 28', 32.37, 28, 101.13, false]
+  ].map(([title, thc, grams, price, elite], index) => {
+    const product = mockProduct({
+      title,
+      thc,
+      variantTitle: grams + ' g',
+      equivalentGrams: grams,
+      elitePrice: elite ? price : null
+    });
+    product.variants[0].sku = 'ranking-' + index;
+    product.variants[0].pricing.member_price = price;
+    return product;
+  });
+
+  const { canna, requests, storage } = mockRefresh();
+  const refresh = canna.refresh();
+  const [{ id, url }] = requests;
+  canna.receivePage(id, url, JSON.stringify({ data, pagination: { totalPages: 1 } }));
+  await refresh;
+
+  const offers = JSON.parse(storage.get('canshop.cannacabana.v1'));
+  const names = offers.map(offer => offer.name);
+  assert.deepEqual(names.slice(0, 2), ['Ultra Sour', 'OG Kush']);
+  assert.ok(names.indexOf('Purple Cherry Punch') < names.indexOf('Pink Goo'));
+  assert.ok(names.indexOf('Purple Cherry Punch') < names.indexOf('The Daily'));
+  assert.ok(names.indexOf('Chemzilla 28') < names.indexOf('Chemzilla 14'));
+
+  const { results } = mockRefresh(offers.reverse());
+  const cardPositions = names.map(name => results.innerHTML.indexOf(name));
+  assert.ok(cardPositions.every((position, index) =>
+    position >= 0 && (index === 0 || position > cardPositions[index - 1])
+  ));
 });
 
 test('a timed-out refresh cancels the bridge request and keeps saved inventory', async () => {

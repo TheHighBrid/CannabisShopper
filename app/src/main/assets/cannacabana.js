@@ -160,6 +160,19 @@
     return stores.split(',').map(value => value.trim()).includes(STORE_ID);
   }
 
+  function rankScore(item) {
+    // Compare the listed THC and both costs using the offer's effective price.
+    return 3 * Number(item.thc) - 5 * (item.price / item.sizeGrams) - item.price / 40;
+  }
+
+  function compareCannaOffers(a, b) {
+    return rankScore(b) - rankScore(a) ||
+      a.pricePerGram - b.pricePerGram ||
+      b.thc - a.thc ||
+      a.price - b.price ||
+      a.name.localeCompare(b.name, 'en-CA', { sensitivity: 'base' });
+  }
+
   function normalizeCannaVariant(product, variant) {
     const grams = getVariantGrams(variant);
     if (!isQualifyingSize(grams)) {
@@ -239,11 +252,7 @@
       return { accepted: false, reason: lastReason };
     }
 
-    // Sort: Elites first, then best value
-    items.sort((a, b) => {
-      if (a.hasElite !== b.hasElite) return a.hasElite ? -1 : 1;
-      return a.pricePerGram - b.pricePerGram;
-    });
+    items.sort(compareCannaOffers);
 
     return {
       accepted: true,
@@ -334,24 +343,8 @@
         }
       }
 
-      // Group and sort: ELITES FIRST, then regular strains (both sorted by price/value)
       products = [...new Map(accepted.map(item => [item.sku || item.id, item])).values()]
-        .sort((a, b) => {
-          // 1. Elites first
-          if (a.hasElite !== b.hasElite) {
-            return a.hasElite ? -1 : 1;
-          }
-          // 2. Lowest price / pricePerGram
-          if (a.pricePerGram !== b.pricePerGram) {
-            return a.pricePerGram - b.pricePerGram;
-          }
-          // 3. Highest THC
-          if (b.thc !== a.thc) {
-            return b.thc - a.thc;
-          }
-          // 4. Name alphabetical
-          return a.name.localeCompare(b.name, 'en-CA', { sensitivity: 'base' });
-        });
+        .sort(compareCannaOffers);
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
       renderCanna();
@@ -390,19 +383,7 @@
       isQualifyingSize(Number(item.sizeGrams))
     );
 
-    // Sort: Elites first, then regular strains (both by pricePerGram, then THC, then name)
-    eligible.sort((a, b) => {
-      if (a.hasElite !== b.hasElite) {
-        return a.hasElite ? -1 : 1;
-      }
-      if (a.pricePerGram !== b.pricePerGram) {
-        return a.pricePerGram - b.pricePerGram;
-      }
-      if (b.thc !== a.thc) {
-        return b.thc - a.thc;
-      }
-      return a.name.localeCompare(b.name, 'en-CA', { sensitivity: 'base' });
-    });
+    eligible.sort(compareCannaOffers);
 
     const eliteCount = eligible.filter(item => item.hasElite).length;
     const regularCount = eligible.length - eliteCount;

@@ -171,16 +171,8 @@ interface HistoryDatabase {
   $$13.9 \le \text{grams} \le 28.1$$
 - Intermediate sizes (e.g. 15g) are explicitly supported. Sizes $<14\text{g}$ (such as 3.5g, 7g) or $>28\text{g}$ are excluded.
 
-### Strict Sorting Invariant
-When rendering or scoring Canna Cabana items:
-1. **Tier 1 (Elites)**: All strains with active Elite pricing (`hasElite: true`) are displayed first, marked with a gold badge:
-   `CANNA CABANA · ELITE`.
-2. **Tier 2 (Regular)**: All qualifying strains with regular member pricing (`hasElite: false`) follow, marked with a blue badge:
-   `CANNA CABANA · REGULAR`.
-3. **Within Tier Sorting**:
-   - Lowest price per gram ($\$/\text{g}$) ascending.
-   - Highest THC percentage descending.
-   - Alphabetical product title ascending.
+### Ranking
+Rank Elite and Regular offers together by listed THC, effective package price, and effective price per gram. Keep the badge that identifies the price tier.
 
 ---
 
