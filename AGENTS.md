@@ -52,10 +52,7 @@ This document defines non-negotiable operational rules and architectural invaria
   - Inclusive of all intermediate sizes (e.g. 14g, 15g, 28g). Reject sizes $< 13.9\text{g}$ or $> 28.1\text{g}$.
 - **Potency Threshold**:
   - **THC $\ge 29.0\%$**. No artificial upper bound cap.
-- **Strict Sorting Invariant**:
-  1. **Elite Pricing First**: All strains with active Elite pricing (`pricing.elite_price > 0`) MUST be ranked at the top with a gold badge (`CANNA CABANA · ELITE`).
-  2. **Regular Member Pricing Second**: Strains without Elite pricing follow, using member or retail price, with a blue badge (`CANNA CABANA · REGULAR`).
-  3. Within each group: Sort by lowest price per gram ($\$/\text{g}$), then highest THC percentage, then alphabetical title.
+- **Ranking**: Rank Elite and Regular offers together by listed THC, effective package price, and effective price per gram. Keep the badge that identifies the price tier.
 
 ### B. Bulk Buddy
 - Scrapes craft whole-flower offerings with lineage extraction, rating validation, and weighted scoring.
